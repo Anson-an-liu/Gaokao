@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>专业查询 - 高考志愿填报系统</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+    <!-- 导航栏 -->
+    <nav class="navbar">
+        <div class="container">
+            <a href="/pages/index.html" class="navbar-brand">
+                <svg viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <rect width="32" height="32" rx="8" fill="white"/>
+                    <path d="M16 8L8 14V24H14V18H18V24H24V14L16 8Z" fill="#0369A1"/>
+                </svg>
+                高考志愿填报系统
+            </a>
+            <ul class="navbar-nav">
+                <li><a href="/pages/index.html">首页</a></li>
+                <li><a href="/pages/university.html">院校查询</a></li>
+                <li><a href="/pages/major.html" class="active">专业查询</a></li>
+                <li><a href="/pages/wishlist.html">志愿表</a></li>
+                <li><a href="/pages/prediction.html">录取预测</a></li>
+            </ul>
+            <div class="navbar-actions">
+                <!-- 动态更新 -->
+            </div>
+        </div>
+    </nav>
+
+    <!-- 主要内容 -->
+    <main class="container p-6">
+        <h1 class="mb-6">专业查询</h1>
+
+        <!-- 搜索和筛选 -->
+        <div class="search-bar">
+            <div class="search-input-wrapper">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="11" cy="11" r="8"/>
+                    <path d="M21 21l-4.35-4.35"/>
+                </svg>
+                <input type="text" id="searchKeyword" class="form-input" placeholder="搜索专业名称或代码...">
+            </div>
+            <select id="filterCategory" class="form-input form-select" style="width: auto;">
+                <option value="">全部类别</option>
+                <option value="工学">工学</option>
+                <option value="理学">理学</option>
+                <option value="医学">医学</option>
+                <option value="经济学">经济学</option>
+                <option value="法学">法学</option>
+                <option value="文学">文学</option>
+                <option value="管理学">管理学</option>
+            </select>
+        </div>
+
+        <!-- 专业列表 -->
+        <div id="majorList" class="row">
+            <!-- 动态加载 -->
+        </div>
+
+        <!-- 分页 -->
+        <div id="pagination" class="pagination">
+            <!-- 动态生成 -->
+        </div>
+    </main>
+
+    <!-- 页脚 -->
+    <footer class="footer">
+        <div class="container">
+            <div class="footer-bottom">
+                <p>&copy; 2024 高考志愿填报系统 版权所有</p>
+            </div>
+        </div>
+    </footer>
+
+    <script src="/js/common.js"></script>
+    <script>
+        let currentPage = 1;
+        const pageSize = 12;
+
+        // 加载专业列表
+        async function loadMajors() {
+            const keyword = document.getElementById('searchKeyword').value.trim();
+            const category = document.getElementById('filterCategory').value;
+
+            try {
+                const result = await majorAPI.getList({
+                    page: currentPage,
+                    size: pageSize,
+                    keyword,
+                    category
+                });
+
+                if (result.code === 200) {
+                    renderMajorList(result.data.records);
+                    renderPagination(result.data.total, result.data.pages);
+                }
+            } catch (error) {
+                Toast.error('加载专业列表失败');
+                console.error(error);
+            }
+        }
+
+        // 渲染专业列表
+        function renderMajorList(majors) {
+            const container = document.getElementById('majorList');
+
+            if (!majors || majors.length === 0) {
+                container.innerHTML = `
+                    <div class="empty-state w-full">
+                        <div class="empty-state-icon">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/>
+                            </svg>
+                        </div>
+                        <p>暂无专业数据</p>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = majors.map(major => `
+                <div class="col col-md-4 col-sm-12 mb-4">
+                    <div class="card" style="cursor: pointer;" onclick="viewMajor(${major.id})">
+                        <div class="card-header">
+                            <div class="d-flex justify-between align-center">
+                                <h3 class="card-title" style="margin: 0; font-size: 1.1rem;">${major.name}</h3>
+                                ${major.category ? `<span class="badge badge-primary">${major.category}</span>` : ''}
+                            </div>
+                        </div>
+                        <div class="card-body">
+                            <p class="text-muted mb-2">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width: 16px; height: 16px; display: inline; vertical-align: middle;">
+                                    <path d="M7 20l4-16m2 16l4-16M6 9h14M4 15h14"/>
+                                </svg>
+                                专业代码：${major.code || '暂无'}
+                            </p>
+                            <p class="text-muted mb-2">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width: 16px; height: 16px; display: inline; vertical-align: middle;">
+                                    <path d="M12 14l9-5-9-5-9 5 9 5z"/>
+                                    <path d="M12 14l6.16-3.422a12.083 12.083 0 01.665 6.479A11.952 11.952 0 0012 20.055a11.952 11.952 0 00-6.824-2.998 12.078 12.078 0 01.665-6.479L12 14z"/>
+                                </svg>
+                                学位类型：${major.degree || '暂无'}
+                            </p>
+                            <p class="text-muted mb-2">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width: 16px; height: 16px; display: inline; vertical-align: middle;">
+                                    <path d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                                </svg>
+                                学制：${major.duration || '暂无'}年
+                            </p>
+                            <p class="text-muted" style="font-size: 0.875rem; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;">
+                                ${major.description || '暂无简介'}
+                            </p>
+                        </div>
+                        <div class="card-footer">
+                            <button class="btn btn-outline btn-sm w-full">查看详情</button>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // 渲染分页
+        function renderPagination(total, totalPages) {
+            const container = document.getElementById('pagination');
+
+            if (totalPages <= 1) {
+                container.innerHTML = '';
+                return;
+            }
+
+            let html = '';
+
+            // 上一页
+            html += `<button class="pagination-btn" ${currentPage === 1 ? 'disabled' : ''} onclick="goToPage(${currentPage - 1})">上一页</button>`;
+
+            // 页码
+            for (let i = 1; i <= totalPages; i++) {
+                if (i === 1 || i === totalPages || (i >= currentPage - 2 && i <= currentPage + 2)) {
+                    html += `<button class="pagination-btn ${i === currentPage ? 'active' : ''}" onclick="goToPage(${i})">${i}</button>`;
+                } else if (i === currentPage - 3 || i === currentPage + 3) {
+                    html += `<button class="pagination-btn" disabled>...</button>`;
+                }
+            }
+
+            // 下一页
+            html += `<button class="pagination-btn" ${currentPage === totalPages ? 'disabled' : ''} onclick="goToPage(${currentPage + 1})">下一页</button>`;
+
+            container.innerHTML = html;
+        }
+
+        // 跳转页面
+        function goToPage(page) {
+            currentPage = page;
+            loadMajors();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        // 查看专业详情
+        function viewMajor(id) {
+            window.location.href = '/pages/major-detail.html?id=' + id;
+        }
+
+        // 搜索和筛选事件
+        document.getElementById('searchKeyword').addEventListener('input', Utils.debounce(() => {
+            currentPage = 1;
+            loadMajors();
+        }, 300));
+
+        document.getElementById('filterCategory').addEventListener('change', () => {
+            currentPage = 1;
+            loadMajors();
+        });
+
+        // 页面加载
+        document.addEventListener('DOMContentLoaded', () => {
+            loadMajors();
+        });
+    </script>
+</body>
+</html>

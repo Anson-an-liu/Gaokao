@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>注册 - 高考志愿填报系统</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body class="auth-page">
+    <div class="auth-card">
+        <div class="auth-header">
+            <svg class="auth-logo" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <rect width="64" height="64" rx="16" fill="#0369A1"/>
+                <path d="M32 16L16 28V48H28V36H36V48H48V28L32 16Z" fill="white"/>
+                <path d="M26 28H38" stroke="#0369A1" stroke-width="2"/>
+                <circle cx="32" cy="22" r="4" fill="#0369A1"/>
+            </svg>
+            <h1 class="auth-title">创建账号</h1>
+            <p class="auth-subtitle">注册高考志愿填报系统</p>
+        </div>
+
+        <form id="registerForm">
+            <div class="form-group">
+                <label class="form-label" for="username">用户名 <span class="text-danger">*</span></label>
+                <input type="text" id="username" class="form-input" placeholder="请输入用户名（3-50个字符）" required minlength="3" maxlength="50">
+            </div>
+
+            <div class="form-group">
+                <label class="form-label" for="password">密码 <span class="text-danger">*</span></label>
+                <input type="password" id="password" class="form-input" placeholder="请输入密码（至少6位）" required minlength="6">
+            </div>
+
+            <div class="form-group">
+                <label class="form-label" for="confirmPassword">确认密码 <span class="text-danger">*</span></label>
+                <input type="password" id="confirmPassword" class="form-input" placeholder="请再次输入密码" required>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label" for="realName">真实姓名</label>
+                <input type="text" id="realName" class="form-input" placeholder="请输入真实姓名">
+            </div>
+
+            <div class="form-group">
+                <label class="form-label" for="phone">手机号</label>
+                <input type="tel" id="phone" class="form-input" placeholder="请输入手机号">
+            </div>
+
+            <div class="form-group">
+                <label class="form-label" for="email">邮箱</label>
+                <input type="email" id="email" class="form-input" placeholder="请输入邮箱">
+            </div>
+
+            <div class="form-group">
+                <label class="form-label" for="province">省份</label>
+                <select id="province" class="form-input form-select">
+                    <option value="">请选择省份</option>
+                    <option value="北京">北京</option>
+                    <option value="天津">天津</option>
+                    <option value="河北">河北</option>
+                    <option value="山西">山西</option>
+                    <option value="内蒙古">内蒙古</option>
+                    <option value="辽宁">辽宁</option>
+                    <option value="吉林">吉林</option>
+                    <option value="黑龙江">黑龙江</option>
+                    <option value="上海">上海</option>
+                    <option value="江苏">江苏</option>
+                    <option value="浙江">浙江</option>
+                    <option value="安徽">安徽</option>
+                    <option value="福建">福建</option>
+                    <option value="江西">江西</option>
+                    <option value="山东">山东</option>
+                    <option value="河南">河南</option>
+                    <option value="湖北">湖北</option>
+                    <option value="湖南">湖南</option>
+                    <option value="广东">广东</option>
+                    <option value="广西">广西</option>
+                    <option value="海南">海南</option>
+                    <option value="重庆">重庆</option>
+                    <option value="四川">四川</option>
+                    <option value="贵州">贵州</option>
+                    <option value="云南">云南</option>
+                    <option value="西藏">西藏</option>
+                    <option value="陕西">陕西</option>
+                    <option value="甘肃">甘肃</option>
+                    <option value="青海">青海</option>
+                    <option value="宁夏">宁夏</option>
+                    <option value="新疆">新疆</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <button type="submit" class="btn btn-primary w-full btn-lg">注册</button>
+            </div>
+        </form>
+
+        <div class="auth-footer">
+            <p>已有账号？<a href="/pages/login.html">立即登录</a></p>
+        </div>
+    </div>
+
+    <script src="/js/common.js"></script>
+    <script>
+        // 如果已登录，跳转到首页
+        if (Utils.isLoggedIn()) {
+            window.location.href = '/pages/index.html';
+        }
+
+        // 注册表单提交
+        document.getElementById('registerForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const username = document.getElementById('username').value.trim();
+            const password = document.getElementById('password').value.trim();
+            const confirmPassword = document.getElementById('confirmPassword').value.trim();
+            const realName = document.getElementById('realName').value.trim();
+            const phone = document.getElementById('phone').value.trim();
+            const email = document.getElementById('email').value.trim();
+            const province = document.getElementById('province').value;
+
+            // 验证
+            if (!username || !password) {
+                Toast.error('请填写必填项');
+                return;
+            }
+
+            if (password.length < 6) {
+                Toast.error('密码长度至少为6位');
+                return;
+            }
+
+            if (password !== confirmPassword) {
+                Toast.error('两次输入的密码不一致');
+                return;
+            }
+
+            try {
+                Loading.show();
+                const result = await authAPI.register({
+                    username,
+                    password,
+                    realName,
+                    phone,
+                    email,
+                    province
+                });
+
+                if (result.code === 200) {
+                    Utils.setToken(result.data.token);
+                    Utils.setUser({
+                        username: result.data.username,
+                        realName: result.data.realName
+                    });
+                    Toast.success('注册成功');
+                    setTimeout(() => {
+                        window.location.href = '/pages/index.html';
+                    }, 500);
+                } else {
+                    Toast.error(result.message || '注册失败');
+                }
+            } catch (error) {
+                Toast.error(error.message || '注册失败，请重试');
+            } finally {
+                Loading.hide();
+            }
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>志愿表 - 高考志愿填报系统</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+    <!-- 导航栏 -->
+    <nav class="navbar">
+        <div class="container">
+            <a href="/pages/index.html" class="navbar-brand">
+                <svg viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <rect width="32" height="32" rx="8" fill="white"/>
+                    <path d="M16 8L8 14V24H14V18H18V24H24V14L16 8Z" fill="#0369A1"/>
+                </svg>
+                高考志愿填报系统
+            </a>
+            <ul class="navbar-nav">
+                <li><a href="/pages/index.html">首页</a></li>
+                <li><a href="/pages/university.html">院校查询</a></li>
+                <li><a href="/pages/major.html">专业查询</a></li>
+                <li><a href="/pages/wishlist.html" class="active">志愿表</a></li>
+                <li><a href="/pages/prediction.html">录取预测</a></li>
+            </ul>
+            <div class="navbar-actions">
+                <!-- 动态更新 -->
+            </div>
+        </div>
+    </nav>
+
+    <!-- 主要内容 -->
+    <main class="container p-6">
+        <div class="d-flex justify-between align-center mb-6">
+            <h1>我的志愿表</h1>
+            <button class="btn btn-primary" onclick="showCreateModal()">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width: 20px; height: 20px;">
+                    <path d="M12 4v16m8-8H4"/>
+                </svg>
+                创建志愿表
+            </button>
+        </div>
+
+        <!-- 志愿表列表 -->
+        <div id="wishlistContainer">
+            <!-- 动态加载 -->
+        </div>
+    </main>
+
+    <!-- 创建志愿表模态框 -->
+    <div id="createModal" class="modal-overlay">
+        <div class="modal">
+            <div class="modal-header">
+                <h2 class="modal-title">创建志愿表</h2>
+                <button class="modal-close" onclick="Modal.hide('createModal')">&times;</button>
+            </div>
+            <div class="modal-body">
+                <form id="createForm">
+                    <div class="form-group">
+                        <label class="form-label" for="wishlistName">志愿表名称 <span class="text-danger">*</span></label>
+                        <input type="text" id="wishlistName" class="form-input" placeholder="例如：2024年志愿方案" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="wishlistProvince">报考省份</label>
+                        <select id="wishlistProvince" class="form-input form-select">
+                            <option value="">请选择省份</option>
+                            <option value="北京">北京</option>
+                            <option value="天津">天津</option>
+                            <option value="河北">河北</option>
+                            <option value="山西">山西</option>
+                            <option value="内蒙古">内蒙古</option>
+                            <option value="辽宁">辽宁</option>
+                            <option value="吉林">吉林</option>
+                            <option value="黑龙江">黑龙江</option>
+                            <option value="上海">上海</option>
+                            <option value="江苏">江苏</option>
+                            <option value="浙江">浙江</option>
+                            <option value="安徽">安徽</option>
+                            <option value="福建">福建</option>
+                            <option value="江西">江西</option>
+                            <option value="山东">山东</option>
+                            <option value="河南">河南</option>
+                            <option value="湖北">湖北</option>
+                            <option value="湖南">湖南</option>
+                            <option value="广东">广东</option>
+                            <option value="广西">广西</option>
+                            <option value="海南">海南</option>
+                            <option value="重庆">重庆</option>
+                            <option value="四川">四川</option>
+                            <option value="贵州">贵州</option>
+                            <option value="云南">云南</option>
+                            <option value="西藏">西藏</option>
+                            <option value="陕西">陕西</option>
+                            <option value="甘肃">甘肃</option>
+                            <option value="青海">青海</option>
+                            <option value="宁夏">宁夏</option>
+                            <option value="新疆">新疆</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="wishlistYear">报考年份</label>
+                        <input type="number" id="wishlistYear" class="form-input" value="2024" min="2020" max="2030">
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="Modal.hide('createModal')">取消</button>
+                <button class="btn btn-primary" onclick="createWishlist()">创建</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 添加志愿模态框 -->
+    <div id="addItemModal" class="modal-overlay">
+        <div class="modal">
+            <div class="modal-header">
+                <h2 class="modal-title">添加志愿</h2>
+                <button class="modal-close" onclick="Modal.hide('addItemModal')">&times;</button>
+            </div>
+            <div class="modal-body">
+                <form id="addItemForm">
+                    <input type="hidden" id="currentWishlistId">
+                    <div class="form-group">
+                        <label class="form-label" for="universitySearch">搜索院校</label>
+                        <input type="text" id="universitySearch" class="form-input" placeholder="输入院校名称搜索...">
+                        <div id="universityResults" class="mt-2" style="max-height: 200px; overflow-y: auto;"></div>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="majorSearch">搜索专业</label>
+                        <input type="text" id="majorSearch" class="form-input" placeholder="输入专业名称搜索...">
+                        <div id="majorResults" class="mt-2" style="max-height: 200px; overflow-y: auto;"></div>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="priority">志愿优先级</label>
+                        <input type="number" id="priority" class="form-input" min="1" max="96" value="1" required>
+                    </div>
+                    <div id="selectedUniversity" class="d-none mb-4">
+                        <p class="text-muted">已选择：<strong id="selectedUniName"></strong></p>
+                    </div>
+                    <div id="selectedMajor" class="d-none mb-4">
+                        <p class="text-muted">已选择专业：<strong id="selectedMajorName"></strong></p>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="Modal.hide('addItemModal')">取消</button>
+                <button class="btn btn-primary" onclick="addWishItem()">添加</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 页脚 -->
+    <footer class="footer">
+        <div class="container">
+            <div class="footer-bottom">
+                <p>&copy; 2024 高考志愿填报系统 版权所有</p>
+            </div>
+        </div>
+    </footer>
+
+    <script src="/js/common.js"></script>
+    <script>
+        let selectedUniversityId = null;
+        let selectedMajorId = null;
+
+        // 检查登录状态
+        function checkLogin() {
+            if (!Utils.isLoggedIn()) {
+                Toast.warning('请先登录');
+                setTimeout(() => {
+                    window.location.href = '/pages/login.html';
+                }, 1000);
+                return false;
+            }
+            return true;
+        }
+
+        // 加载志愿表列表
+        async function loadWishlists() {
+            if (!checkLogin()) return;
+
+            try {
+                const result = await wishlistAPI.getList();
+                if (result.code === 200) {
+                    renderWishlists(result.data);
+                }
+            } catch (error) {
+                Toast.error('加载志愿表失败');
+                console.error(error);
+            }
+        }
+
+        // 渲染志愿表列表
+        function renderWishlists(wishlists) {
+            const container = document.getElementById('wishlistContainer');
+
+            if (!wishlists || wishlists.length === 0) {
+                container.innerHTML = `
+                    <div class="empty-state">
+                        <div class="empty-state-icon">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/>
+                            </svg>
+                        </div>
+                        <p>暂无志愿表</p>
+                        <button class="btn btn-primary mt-4" onclick="showCreateModal()">创建第一个志愿表</button>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = wishlists.map(wishlist => `
+                <div class="card mb-4">
+                    <div class="card-header">
+                        <div class="d-flex justify-between align-center">
+                            <h3 class="card-title" style="margin: 0;">${wishlist.name}</h3>
+                            <div class="d-flex gap-2">
+                                <button class="btn btn-primary btn-sm" onclick="showAddItemModal(${wishlist.id})">添加志愿</button>
+                                <button class="btn btn-danger btn-sm" onclick="deleteWishlist(${wishlist.id})">删除</button>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <p class="text-muted mb-2">省份：${wishlist.province || '未设置'} | 年份：${wishlist.admissionYear || wishlist.year || '未设置'}</p>
+                        <p class="text-muted">创建时间：${Utils.formatDateTime(wishlist.createdAt)}</p>
+                    </div>
+                    <div class="card-footer">
+                        <div id="wishlist-items-${wishlist.id}">
+                            <button class="btn btn-outline btn-sm" onclick="loadWishlistItems(${wishlist.id})">加载志愿列表</button>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // 加载志愿表详情
+        async function loadWishlistItems(wishlistId) {
+            try {
+                const result = await wishlistAPI.getItems(wishlistId);
+                if (result.code === 200) {
+                    renderWishlistItems(wishlistId, result.data);
+                }
+            } catch (error) {
+                Toast.error('加载志愿列表失败');
+                console.error(error);
+            }
+        }
+
+        // 渲染志愿列表
+        function renderWishlistItems(wishlistId, items) {
+            const container = document.getElementById(`wishlist-items-${wishlistId}`);
+
+            if (!items || items.length === 0) {
+                container.innerHTML = '<p class="text-muted">暂无志愿，请点击"添加志愿"按钮</p>';
+                return;
+            }
+
+            container.innerHTML = items.map(item => `
+                <div class="wish-list-item">
+                    <div class="priority">${item.priority}</div>
+                    <div class="info">
+                        <div class="university-name">院校ID: ${item.universityId}</div>
+                        <div class="major-name">专业ID: ${item.majorId}</div>
+                    </div>
+                    <button class="btn btn-danger btn-sm" onclick="removeWishItem(${wishlistId}, ${item.id})">删除</button>
+                </div>
+            `).join('');
+        }
+
+        // 显示创建模态框
+        function showCreateModal() {
+            if (!checkLogin()) return;
+            document.getElementById('createForm').reset();
+            document.getElementById('wishlistYear').value = new Date().getFullYear();
+            Modal.show('createModal');
+        }
+
+        // 创建志愿表
+        async function createWishlist() {
+            const name = document.getElementById('wishlistName').value.trim();
+            const province = document.getElementById('wishlistProvince').value;
+            const year = document.getElementById('wishlistYear').value;
+
+            if (!name) {
+                Toast.error('请输入志愿表名称');
+                return;
+            }
+
+            try {
+                const result = await wishlistAPI.create({ name, province, year: parseInt(year) });
+                if (result.code === 200) {
+                    Toast.success('创建成功');
+                    Modal.hide('createModal');
+                    loadWishlists();
+                } else {
+                    Toast.error(result.message || '创建失败');
+                }
+            } catch (error) {
+                Toast.error(error.message || '创建失败');
+            }
+        }
+
+        // 删除志愿表
+        async function deleteWishlist(id) {
+            if (!confirm('确定要删除这个志愿表吗？')) return;
+
+            try {
+                const result = await wishlistAPI.delete(id);
+                if (result.code === 200) {
+                    Toast.success('删除成功');
+                    loadWishlists();
+                } else {
+                    Toast.error(result.message || '删除失败');
+                }
+            } catch (error) {
+                Toast.error(error.message || '删除失败');
+            }
+        }
+
+        // 显示添加志愿模态框
+        function showAddItemModal(wishlistId) {
+            if (!checkLogin()) return;
+            document.getElementById('currentWishlistId').value = wishlistId;
+            document.getElementById('addItemForm').reset();
+            selectedUniversityId = null;
+            selectedMajorId = null;
+            document.getElementById('selectedUniversity').classList.add('d-none');
+            document.getElementById('selectedMajor').classList.add('d-none');
+            Modal.show('addItemModal');
+        }
+
+        // 搜索院校
+        let searchUniversityTimeout;
+        document.getElementById('universitySearch').addEventListener('input', (e) => {
+            clearTimeout(searchUniversityTimeout);
+            const keyword = e.target.value.trim();
+
+            if (keyword.length < 2) {
+                document.getElementById('universityResults').innerHTML = '';
+                return;
+            }
+
+            searchUniversityTimeout = setTimeout(async () => {
+                try {
+                    const result = await universityAPI.search(keyword);
+                    if (result.code === 200) {
+                        renderUniversitySearchResults(result.data);
+                    }
+                } catch (error) {
+                    console.error(error);
+                }
+            }, 300);
+        });
+
+        // 渲染院校搜索结果
+        function renderUniversitySearchResults(universities) {
+            const container = document.getElementById('universityResults');
+
+            if (!universities || universities.length === 0) {
+                container.innerHTML = '<p class="text-muted p-2">未找到匹配的院校</p>';
+                return;
+            }
+
+            container.innerHTML = universities.slice(0, 5).map(uni => `
+                <div class="p-2 border rounded mb-2" style="cursor: pointer; background: white;" onclick="selectUniversity(${uni.id}, '${uni.name}')">
+                    <strong>${uni.name}</strong>
+                    <p class="text-muted mb-0" style="font-size: 0.875rem;">${uni.province || ''} ${uni.type || ''}</p>
+                </div>
+            `).join('');
+        }
+
+        // 选择院校
+        function selectUniversity(id, name) {
+            selectedUniversityId = id;
+            document.getElementById('selectedUniName').textContent = name;
+            document.getElementById('selectedUniversity').classList.remove('d-none');
+            document.getElementById('universityResults').innerHTML = '';
+            document.getElementById('universitySearch').value = name;
+        }
+
+        // 搜索专业
+        let searchMajorTimeout;
+        document.getElementById('majorSearch').addEventListener('input', (e) => {
+            clearTimeout(searchMajorTimeout);
+            const keyword = e.target.value.trim();
+
+            if (keyword.length < 2) {
+                document.getElementById('majorResults').innerHTML = '';
+                return;
+            }
+
+            searchMajorTimeout = setTimeout(async () => {
+                try {
+                    const result = await majorAPI.search(keyword);
+                    if (result.code === 200) {
+                        renderMajorSearchResults(result.data);
+                    }
+                } catch (error) {
+                    console.error(error);
+                }
+            }, 300);
+        });
+
+        // 渲染专业搜索结果
+        function renderMajorSearchResults(majors) {
+            const container = document.getElementById('majorResults');
+
+            if (!majors || majors.length === 0) {
+                container.innerHTML = '<p class="text-muted p-2">未找到匹配的专业</p>';
+                return;
+            }
+
+            container.innerHTML = majors.slice(0, 5).map(major => `
+                <div class="p-2 border rounded mb-2" style="cursor: pointer; background: white;" onclick="selectMajor(${major.id}, '${major.name}')">
+                    <strong>${major.name}</strong>
+                    <p class="text-muted mb-0" style="font-size: 0.875rem;">${major.category || ''} | ${major.code || ''}</p>
+                </div>
+            `).join('');
+        }
+
+        // 选择专业
+        function selectMajor(id, name) {
+            selectedMajorId = id;
+            document.getElementById('selectedMajorName').textContent = name;
+            document.getElementById('selectedMajor').classList.remove('d-none');
+            document.getElementById('majorResults').innerHTML = '';
+            document.getElementById('majorSearch').value = name;
+        }
+
+        // 添加志愿
+        async function addWishItem() {
+            if (!selectedUniversityId) {
+                Toast.error('请选择院校');
+                return;
+            }
+
+            if (!selectedMajorId) {
+                Toast.error('请选择专业');
+                return;
+            }
+
+            const wishlistId = document.getElementById('currentWishlistId').value;
+            const priority = parseInt(document.getElementById('priority').value);
+
+            try {
+                const result = await wishlistAPI.addItem(wishlistId, {
+                    universityId: selectedUniversityId,
+                    majorId: selectedMajorId,
+                    priority
+                });
+
+                if (result.code === 200) {
+                    Toast.success('添加成功');
+                    Modal.hide('addItemModal');
+                    loadWishlistItems(wishlistId);
+                } else {
+                    Toast.error(result.message || '添加失败');
+                }
+            } catch (error) {
+                Toast.error(error.message || '添加失败');
+            }
+        }
+
+        // 删除志愿
+        async function removeWishItem(wishlistId, itemId) {
+            if (!confirm('确定要删除这个志愿吗？')) return;
+
+            try {
+                const result = await wishlistAPI.removeItem(wishlistId, itemId);
+                if (result.code === 200) {
+                    Toast.success('删除成功');
+                    loadWishlistItems(wishlistId);
+                } else {
+                    Toast.error(result.message || '删除失败');
+                }
+            } catch (error) {
+                Toast.error(error.message || '删除失败');
+            }
+        }
+
+        // 页面加载
+        document.addEventListener('DOMContentLoaded', () => {
+            loadWishlists();
+        });
+    </script>
+</body>
+</html>

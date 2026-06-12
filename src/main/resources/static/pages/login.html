@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>登录 - 高考志愿填报系统</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body class="auth-page">
+    <div class="auth-card">
+        <div class="auth-header">
+            <svg class="auth-logo" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <rect width="64" height="64" rx="16" fill="#0369A1"/>
+                <path d="M32 16L16 28V48H28V36H36V48H48V28L32 16Z" fill="white"/>
+                <path d="M26 28H38" stroke="#0369A1" stroke-width="2"/>
+                <circle cx="32" cy="22" r="4" fill="#0369A1"/>
+            </svg>
+            <h1 class="auth-title">欢迎回来</h1>
+            <p class="auth-subtitle">登录高考志愿填报系统</p>
+        </div>
+
+        <form id="loginForm">
+            <div class="form-group">
+                <label class="form-label" for="username">用户名</label>
+                <input type="text" id="username" class="form-input" placeholder="请输入用户名" required>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label" for="password">密码</label>
+                <input type="password" id="password" class="form-input" placeholder="请输入密码" required>
+            </div>
+
+            <div class="form-group">
+                <button type="submit" class="btn btn-primary w-full btn-lg">登录</button>
+            </div>
+        </form>
+
+        <div class="auth-footer">
+            <p>还没有账号？<a href="/pages/register.html">立即注册</a></p>
+        </div>
+    </div>
+
+    <script src="/js/common.js"></script>
+    <script>
+        // 如果已登录，跳转到首页
+        if (Utils.isLoggedIn()) {
+            window.location.href = '/pages/index.html';
+        }
+
+        // 登录表单提交
+        document.getElementById('loginForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const username = document.getElementById('username').value.trim();
+            const password = document.getElementById('password').value.trim();
+
+            if (!username || !password) {
+                Toast.error('请输入用户名和密码');
+                return;
+            }
+
+            try {
+                Loading.show();
+                const result = await authAPI.login({ username, password });
+
+                if (result.code === 200) {
+                    Utils.setToken(result.data.token);
+                    Utils.setUser({
+                        username: result.data.username,
+                        realName: result.data.realName
+                    });
+                    Toast.success('登录成功');
+                    setTimeout(() => {
+                        window.location.href = '/pages/index.html';
+                    }, 500);
+                } else {
+                    Toast.error(result.message || '登录失败');
+                }
+            } catch (error) {
+                Toast.error(error.message || '登录失败，请重试');
+            } finally {
+                Loading.hide();
+            }
+        });
+    </script>
+</body>
+</html>

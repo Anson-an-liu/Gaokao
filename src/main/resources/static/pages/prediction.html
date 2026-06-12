@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>录取预测 - 高考志愿填报系统</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+    <!-- 导航栏 -->
+    <nav class="navbar">
+        <div class="container">
+            <a href="/pages/index.html" class="navbar-brand">
+                <svg viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <rect width="32" height="32" rx="8" fill="white"/>
+                    <path d="M16 8L8 14V24H14V18H18V24H24V14L16 8Z" fill="#0369A1"/>
+                </svg>
+                高考志愿填报系统
+            </a>
+            <ul class="navbar-nav">
+                <li><a href="/pages/index.html">首页</a></li>
+                <li><a href="/pages/university.html">院校查询</a></li>
+                <li><a href="/pages/major.html">专业查询</a></li>
+                <li><a href="/pages/wishlist.html">志愿表</a></li>
+                <li><a href="/pages/prediction.html" class="active">录取预测</a></li>
+            </ul>
+            <div class="navbar-actions">
+                <!-- 动态更新 -->
+            </div>
+        </div>
+    </nav>
+
+    <!-- 主要内容 -->
+    <main class="container p-6">
+        <h1 class="mb-6">录取预测</h1>
+
+        <div class="row">
+            <!-- 左侧：预测表单 -->
+            <div class="col col-md-6 col-sm-12">
+                <div class="card mb-6">
+                    <div class="card-header">
+                        <h2 class="card-title">录取概率分析</h2>
+                    </div>
+                    <div class="card-body">
+                        <form id="predictionForm">
+                            <div class="form-group">
+                                <label class="form-label" for="userScore">您的高考分数 <span class="text-danger">*</span></label>
+                                <input type="number" id="userScore" class="form-input" placeholder="请输入您的高考分数" min="0" max="750" required>
+                            </div>
+
+                            <div class="form-group">
+                                <label class="form-label" for="universitySearch">选择院校 <span class="text-danger">*</span></label>
+                                <input type="text" id="universitySearch" class="form-input" placeholder="输入院校名称搜索...">
+                                <div id="universityResults" class="mt-2" style="max-height: 200px; overflow-y: auto;"></div>
+                                <div id="selectedUniversity" class="d-none mt-2">
+                                    <p class="text-muted">已选择：<strong id="selectedUniName"></strong></p>
+                                </div>
+                            </div>
+
+                            <div class="form-group">
+                                <label class="form-label" for="majorSearch">选择专业 <span class="text-danger">*</span></label>
+                                <input type="text" id="majorSearch" class="form-input" placeholder="输入专业名称搜索...">
+                                <div id="majorResults" class="mt-2" style="max-height: 200px; overflow-y: auto;"></div>
+                                <div id="selectedMajor" class="d-none mt-2">
+                                    <p class="text-muted">已选择专业：<strong id="selectedMajorName"></strong></p>
+                                </div>
+                            </div>
+
+                            <div class="form-group">
+                                <button type="submit" class="btn btn-primary w-full btn-lg">开始分析</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- 智能推荐 -->
+                <div class="card">
+                    <div class="card-header">
+                        <div class="d-flex justify-between align-center">
+                            <h2 class="card-title" style="margin: 0;">智能推荐</h2>
+                            <button class="btn btn-outline btn-sm" onclick="loadRecommendations()">刷新推荐</button>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <div id="recommendations">
+                            <p class="text-muted">请先登录并设置高考分数，然后点击刷新获取推荐</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 右侧：预测结果 -->
+            <div class="col col-md-6 col-sm-12">
+                <!-- 预测结果 -->
+                <div id="predictionResult" class="card mb-6 d-none">
+                    <div class="card-header">
+                        <h2 class="card-title">预测结果</h2>
+                    </div>
+                    <div class="card-body">
+                        <div class="text-center mb-6">
+                            <div id="probabilityValue" class="stat-value" style="font-size: 3rem;"></div>
+                            <div class="text-muted">录取概率</div>
+                        </div>
+
+                        <div class="mb-4">
+                            <div class="d-flex justify-between mb-2">
+                                <span>您的分数</span>
+                                <strong id="resultUserScore"></strong>
+                            </div>
+                            <div class="d-flex justify-between mb-2">
+                                <span>预测最低分</span>
+                                <strong id="resultPredictedScore"></strong>
+                            </div>
+                            <div class="d-flex justify-between mb-2">
+                                <span>分差</span>
+                                <strong id="resultScoreDiff"></strong>
+                            </div>
+                        </div>
+
+                        <div class="progress mb-4">
+                            <div id="probabilityBar" class="progress-bar"></div>
+                        </div>
+
+                        <div id="analysisContent" class="p-4 bg-muted rounded" style="white-space: pre-line;"></div>
+                    </div>
+                </div>
+
+                <!-- 历史记录 -->
+                <div class="card">
+                    <div class="card-header">
+                        <h2 class="card-title">预测历史</h2>
+                    </div>
+                    <div class="card-body">
+                        <div id="predictionHistory">
+                            <p class="text-muted">暂无预测记录</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- 页脚 -->
+    <footer class="footer">
+        <div class="container">
+            <div class="footer-bottom">
+                <p>&copy; 2024 高考志愿填报系统 版权所有</p>
+            </div>
+        </div>
+    </footer>
+
+    <script src="/js/common.js"></script>
+    <script>
+        let selectedUniversityId = null;
+        let selectedMajorId = null;
+
+        // 检查登录状态
+        function checkLogin() {
+            if (!Utils.isLoggedIn()) {
+                Toast.warning('请先登录');
+                setTimeout(() => {
+                    window.location.href = '/pages/login.html';
+                }, 1000);
+                return false;
+            }
+            return true;
+        }
+
+        // 搜索院校
+        let searchUniversityTimeout;
+        document.getElementById('universitySearch').addEventListener('input', (e) => {
+            clearTimeout(searchUniversityTimeout);
+            const keyword = e.target.value.trim();
+
+            if (keyword.length < 2) {
+                document.getElementById('universityResults').innerHTML = '';
+                return;
+            }
+
+            searchUniversityTimeout = setTimeout(async () => {
+                try {
+                    const result = await universityAPI.search(keyword);
+                    if (result.code === 200) {
+                        renderUniversitySearchResults(result.data);
+                    }
+                } catch (error) {
+                    console.error(error);
+                }
+            }, 300);
+        });
+
+        // 渲染院校搜索结果
+        function renderUniversitySearchResults(universities) {
+            const container = document.getElementById('universityResults');
+
+            if (!universities || universities.length === 0) {
+                container.innerHTML = '<p class="text-muted p-2">未找到匹配的院校</p>';
+                return;
+            }
+
+            container.innerHTML = universities.slice(0, 5).map(uni => `
+                <div class="p-2 border rounded mb-2" style="cursor: pointer; background: white;" onclick="selectUniversity(${uni.id}, '${uni.name}')">
+                    <strong>${uni.name}</strong>
+                    <p class="text-muted mb-0" style="font-size: 0.875rem;">${uni.province || ''} ${uni.type || ''}</p>
+                </div>
+            `).join('');
+        }
+
+        // 选择院校
+        function selectUniversity(id, name) {
+            selectedUniversityId = id;
+            document.getElementById('selectedUniName').textContent = name;
+            document.getElementById('selectedUniversity').classList.remove('d-none');
+            document.getElementById('universityResults').innerHTML = '';
+            document.getElementById('universitySearch').value = name;
+        }
+
+        // 搜索专业
+        let searchMajorTimeout;
+        document.getElementById('majorSearch').addEventListener('input', (e) => {
+            clearTimeout(searchMajorTimeout);
+            const keyword = e.target.value.trim();
+
+            if (keyword.length < 2) {
+                document.getElementById('majorResults').innerHTML = '';
+                return;
+            }
+
+            searchMajorTimeout = setTimeout(async () => {
+                try {
+                    const result = await majorAPI.search(keyword);
+                    if (result.code === 200) {
+                        renderMajorSearchResults(result.data);
+                    }
+                } catch (error) {
+                    console.error(error);
+                }
+            }, 300);
+        });
+
+        // 渲染专业搜索结果
+        function renderMajorSearchResults(majors) {
+            const container = document.getElementById('majorResults');
+
+            if (!majors || majors.length === 0) {
+                container.innerHTML = '<p class="text-muted p-2">未找到匹配的专业</p>';
+                return;
+            }
+
+            container.innerHTML = majors.slice(0, 5).map(major => `
+                <div class="p-2 border rounded mb-2" style="cursor: pointer; background: white;" onclick="selectMajor(${major.id}, '${major.name}')">
+                    <strong>${major.name}</strong>
+                    <p class="text-muted mb-0" style="font-size: 0.875rem;">${major.category || ''} | ${major.code || ''}</p>
+                </div>
+            `).join('');
+        }
+
+        // 选择专业
+        function selectMajor(id, name) {
+            selectedMajorId = id;
+            document.getElementById('selectedMajorName').textContent = name;
+            document.getElementById('selectedMajor').classList.remove('d-none');
+            document.getElementById('majorResults').innerHTML = '';
+            document.getElementById('majorSearch').value = name;
+        }
+
+        // 提交预测
+        document.getElementById('predictionForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            if (!checkLogin()) return;
+
+            const userScore = parseInt(document.getElementById('userScore').value);
+
+            if (!userScore || userScore < 0 || userScore > 750) {
+                Toast.error('请输入有效的高考分数（0-750）');
+                return;
+            }
+
+            if (!selectedUniversityId) {
+                Toast.error('请选择院校');
+                return;
+            }
+
+            if (!selectedMajorId) {
+                Toast.error('请选择专业');
+                return;
+            }
+
+            try {
+                Loading.show();
+                const result = await predictionAPI.analyze({
+                    universityId: selectedUniversityId,
+                    majorId: selectedMajorId,
+                    userScore
+                });
+
+                if (result.code === 200) {
+                    showPredictionResult(result.data);
+                    loadPredictionHistory();
+                } else {
+                    Toast.error(result.message || '预测失败');
+                }
+            } catch (error) {
+                Toast.error(error.message || '预测失败');
+            } finally {
+                Loading.hide();
+            }
+        });
+
+        // 显示预测结果
+        function showPredictionResult(data) {
+            const container = document.getElementById('predictionResult');
+            container.classList.remove('d-none');
+
+            document.getElementById('resultUserScore').textContent = data.userScore + '分';
+            document.getElementById('resultPredictedScore').textContent = data.predictedScore + '分';
+
+            const scoreDiff = data.userScore - data.predictedScore;
+            const scoreDiffEl = document.getElementById('resultScoreDiff');
+            scoreDiffEl.textContent = (scoreDiff >= 0 ? '+' : '') + scoreDiff + '分';
+            scoreDiffEl.className = scoreDiff >= 0 ? 'text-success' : 'text-danger';
+
+            document.getElementById('probabilityValue').textContent = data.probability + '%';
+            document.getElementById('probabilityBar').style.width = data.probability + '%';
+
+            // 设置概率颜色
+            const probabilityValue = document.getElementById('probabilityValue');
+            const probabilityBar = document.getElementById('probabilityBar');
+            if (data.probability >= 70) {
+                probabilityValue.className = 'stat-value text-success';
+                probabilityBar.className = 'progress-bar bg-success';
+            } else if (data.probability >= 40) {
+                probabilityValue.className = 'stat-value text-warning';
+                probabilityBar.className = 'progress-bar bg-warning';
+            } else {
+                probabilityValue.className = 'stat-value text-danger';
+                probabilityBar.className = 'progress-bar bg-danger';
+            }
+
+            document.getElementById('analysisContent').textContent = data.analysis;
+
+            // 滚动到结果
+            container.scrollIntoView({ behavior: 'smooth' });
+        }
+
+        // 加载预测历史
+        async function loadPredictionHistory() {
+            if (!checkLogin()) return;
+
+            try {
+                const result = await predictionAPI.getHistory();
+                if (result.code === 200) {
+                    renderPredictionHistory(result.data);
+                }
+            } catch (error) {
+                console.error(error);
+            }
+        }
+
+        // 渲染预测历史
+        function renderPredictionHistory(history) {
+            const container = document.getElementById('predictionHistory');
+
+            if (!history || history.length === 0) {
+                container.innerHTML = '<p class="text-muted">暂无预测记录</p>';
+                return;
+            }
+
+            container.innerHTML = history.slice(0, 5).map(record => `
+                <div class="wish-list-item mb-3">
+                    <div class="info">
+                        <div class="university-name">院校ID: ${record.universityId} | 专业ID: ${record.majorId}</div>
+                        <div class="major-name">分数: ${record.userScore} | 预测分: ${record.predictedScore}</div>
+                    </div>
+                    <div class="probability-indicator">
+                        <span class="probability-value ${record.probability >= 70 ? 'text-success' : record.probability >= 40 ? 'text-warning' : 'text-danger'}">
+                            ${record.probability}%
+                        </span>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // 加载智能推荐
+        async function loadRecommendations() {
+            if (!checkLogin()) return;
+
+            try {
+                const result = await predictionAPI.getRecommendations();
+                if (result.code === 200) {
+                    renderRecommendations(result.data);
+                }
+            } catch (error) {
+                Toast.error('加载推荐失败');
+                console.error(error);
+            }
+        }
+
+        // 渲染推荐
+        function renderRecommendations(recommendations) {
+            const container = document.getElementById('recommendations');
+
+            if (!recommendations || recommendations.length === 0) {
+                container.innerHTML = '<p class="text-muted">暂无推荐，请先设置高考分数</p>';
+                return;
+            }
+
+            container.innerHTML = recommendations.slice(0, 10).map((rec, index) => `
+                <div class="wish-list-item mb-3">
+                    <div class="priority">${index + 1}</div>
+                    <div class="info">
+                        <div class="university-name">院校ID: ${rec.universityId}</div>
+                        <div class="major-name">专业ID: ${rec.majorId} | 最低分: ${rec.minScore}</div>
+                    </div>
+                    <div class="probability-indicator">
+                        <span class="probability-value ${rec.probability >= 70 ? 'text-success' : rec.probability >= 40 ? 'text-warning' : 'text-danger'}">
+                            ${rec.probability}%
+                        </span>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // 页面加载
+        document.addEventListener('DOMContentLoaded', () => {
+            // 尝试从用户信息获取分数
+            if (Utils.isLoggedIn()) {
+                userAPI.getProfile().then(result => {
+                    if (result.code === 200 && result.data.score) {
+                        document.getElementById('userScore').value = result.data.score;
+                    }
+                }).catch(() => {});
+
+                loadPredictionHistory();
+            }
+        });
+    </script>
+</body>
+</html>

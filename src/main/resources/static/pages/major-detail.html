@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>专业详情 - 高考志愿填报系统</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+    <!-- 导航栏 -->
+    <nav class="navbar">
+        <div class="container">
+            <a href="/pages/index.html" class="navbar-brand">
+                <svg viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <rect width="32" height="32" rx="8" fill="white"/>
+                    <path d="M16 8L8 14V24H14V18H18V24H24V14L16 8Z" fill="#0369A1"/>
+                </svg>
+                高考志愿填报系统
+            </a>
+            <ul class="navbar-nav">
+                <li><a href="/pages/index.html">首页</a></li>
+                <li><a href="/pages/university.html">院校查询</a></li>
+                <li><a href="/pages/major.html" class="active">专业查询</a></li>
+                <li><a href="/pages/wishlist.html">志愿表</a></li>
+                <li><a href="/pages/prediction.html">录取预测</a></li>
+            </ul>
+            <div class="navbar-actions"></div>
+        </div>
+    </nav>
+
+    <!-- 主要内容 -->
+    <main class="container p-6">
+        <!-- 返回按钮 -->
+        <a href="/pages/major.html" class="btn btn-outline btn-sm mb-4">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width: 16px; height: 16px;">
+                <path d="M19 12H5M12 19l-7-7 7-7"/>
+            </svg>
+            返回专业列表
+        </a>
+
+        <!-- 专业信息 -->
+        <div id="majorInfo" class="card mb-6">
+            <div class="text-center p-8">
+                <div class="loading-spinner" style="margin: 0 auto;"></div>
+            </div>
+        </div>
+
+        <!-- 开设该专业的院校 -->
+        <div class="card">
+            <div class="card-header">
+                <h2 class="card-title">开设该专业的院校</h2>
+            </div>
+            <div id="universityList">
+                <div class="text-center p-6">
+                    <div class="loading-spinner" style="margin: 0 auto;"></div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- 页脚 -->
+    <footer class="footer">
+        <div class="container">
+            <div class="footer-bottom">
+                <p>&copy; 2024 高考志愿填报系统 版权所有</p>
+            </div>
+        </div>
+    </footer>
+
+    <script src="/js/common.js"></script>
+    <script>
+        const urlParams = new URLSearchParams(window.location.search);
+        const majorId = urlParams.get('id');
+
+        // 加载专业详情
+        async function loadMajorDetail() {
+            if (!majorId) {
+                document.getElementById('majorInfo').innerHTML = `
+                    <div class="empty-state p-8">
+                        <p>未指定专业ID</p>
+                        <a href="/pages/major.html" class="btn btn-primary mt-4">返回专业列表</a>
+                    </div>
+                `;
+                return;
+            }
+
+            try {
+                const result = await majorAPI.getById(majorId);
+                if (result.code === 200) {
+                    renderMajorInfo(result.data);
+                    document.title = `${result.data.name} - 高考志愿填报系统`;
+                } else {
+                    throw new Error(result.message || '加载失败');
+                }
+            } catch (error) {
+                document.getElementById('majorInfo').innerHTML = `
+                    <div class="empty-state p-8">
+                        <p>加载专业信息失败</p>
+                        <a href="/pages/major.html" class="btn btn-primary mt-4">返回专业列表</a>
+                    </div>
+                `;
+                console.error(error);
+            }
+        }
+
+        // 渲染专业信息
+        function renderMajorInfo(major) {
+            const data = major.NAME || major.name ? major : major;
+            const name = data.NAME || data.name || '-';
+            const code = data.CODE || data.code || '-';
+            const category = data.CATEGORY || data.category || '-';
+            const degree = data.DEGREE || data.degree || '-';
+            const duration = data.DURATION || data.duration || '-';
+            const description = data.DESCRIPTION || data.description || '暂无简介';
+
+            document.getElementById('majorInfo').innerHTML = `
+                <div class="card-header">
+                    <div class="d-flex justify-between align-center">
+                        <div>
+                            <h1 style="font-size: 2rem; margin-bottom: var(--spacing-2);">${name}</h1>
+                            <div class="d-flex gap-2 flex-wrap">
+                                <span class="badge badge-primary">${category}</span>
+                                <span class="badge">${degree}</span>
+                                <span class="badge">代码：${code}</span>
+                                <span class="badge">学制：${duration}年</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <h3 class="mb-3">专业介绍</h3>
+                    <p style="line-height: 1.8; text-indent: 2em;">${description}</p>
+                </div>
+            `;
+        }
+
+        // 加开设院校列表
+        async function loadUniversityList() {
+            if (!majorId) return;
+
+            try {
+                // 获取所有院校，然后过滤有该专业的
+                const result = await api.get('/universities', { page: 1, size: 100 });
+                if (result.code === 200) {
+                    // 逐个检查院校是否有该专业
+                    const universities = result.data.records;
+                    const withMajor = [];
+
+                    for (const uni of universities) {
+                        try {
+                            const majorsResult = await api.get(`/universities/${uni.id}/majors`);
+                            if (majorsResult.code === 200) {
+                                const hasMajor = majorsResult.data.some(m =>
+                                    (m.MAJORID || m.majorId) == majorId
+                                );
+                                if (hasMajor) {
+                                    const majorData = majorsResult.data.find(m =>
+                                        (m.MAJORID || m.majorId) == majorId
+                                    );
+                                    withMajor.push({
+                                        ...uni,
+                                        minScore: majorData.MINSCORE || majorData.minScore,
+                                        avgScore: majorData.AVGSCORE || majorData.avgScore,
+                                        planCount: majorData.PLANCOUNT || majorData.planCount,
+                                        minRank: majorData.MINRANK || majorData.minRank
+                                    });
+                                }
+                            }
+                        } catch (e) {
+                            // 跳过失败的请求
+                        }
+                    }
+
+                    renderUniversityList(withMajor);
+                }
+            } catch (error) {
+                document.getElementById('universityList').innerHTML = `
+                    <div class="empty-state p-6">
+                        <p>暂无院校数据</p>
+                    </div>
+                `;
+                console.error(error);
+            }
+        }
+
+        // 渲染开设院校列表
+        function renderUniversityList(universities) {
+            const container = document.getElementById('universityList');
+
+            if (!universities || universities.length === 0) {
+                container.innerHTML = `
+                    <div class="empty-state p-6">
+                        <p>暂无开设该专业的院校数据</p>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = `
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>院校名称</th>
+                            <th>所在地</th>
+                            <th>院校层次</th>
+                            <th>最低分</th>
+                            <th>平均分</th>
+                            <th>最低位次</th>
+                            <th>招生人数</th>
+                            <th>操作</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${universities.map(uni => `
+                            <tr>
+                                <td><strong>${uni.NAME || uni.name || '-'}</strong></td>
+                                <td>${uni.PROVINCE || uni.province || ''} ${uni.CITY || uni.city || ''}</td>
+                                <td>${uni.LEVEL || uni.level || '-'}</td>
+                                <td><span class="text-danger">${uni.minScore || '-'}</span></td>
+                                <td>${uni.avgScore || '-'}</td>
+                                <td>${uni.minRank || '-'}</td>
+                                <td>${uni.planCount || '-'}</td>
+                                <td><a href="/pages/university-detail.html?id=${uni.id}" class="btn btn-outline btn-sm">查看详情</a></td>
+                            </tr>
+                        `).join('')}
+                    </tbody>
+                </table>
+            `;
+        }
+
+        // 页面加载
+        document.addEventListener('DOMContentLoaded', () => {
+            initNavbar();
+            loadMajorDetail();
+            loadUniversityList();
+        });
+    </script>
+</body>
+</html>
